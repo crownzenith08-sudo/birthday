@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Birthday Game</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+    margin:0;
+    height:100vh;
+    font-family:Arial, sans-serif;
+    background:url("bg.jpg") center/cover no-repeat;
+    color:white;
+    overflow:hidden;
+}
+.hidden{display:none}
+.center{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    background:rgba(0,0,0,.65);
+    padding:25px;
+    border-radius:15px;
+    text-align:center;
+    width:300px;
+}
+input,button{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border:none;
+    border-radius:8px;
+    font-size:16px;
+}
+
+/* BALLOONS */
+#balloonArea{position:absolute;inset:0}
+#counter{
+    position:absolute;
+    top:10px;
+    left:10px;
+    background:rgba(0,0,0,.6);
+    padding:8px 12px;
+    border-radius:10px;
+}
+#msg{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    background:rgba(0,0,0,.45);
+    padding:15px 25px;
+    border-radius:12px;
+}
+.balloon{
+    position:absolute;
+    width:70px;
+    height:90px;
+    border-radius:50%;
+    cursor:pointer;
+    animation:float 7s linear forwards;
+    box-shadow:inset -10px -15px 20px rgba(0,0,0,.35);
+}
+.balloon::before{
+    content:"";
+    position:absolute;
+    top:12px;
+    left:15px;
+    width:18px;
+    height:28px;
+    background:rgba(255,255,255,.8);
+    border-radius:50%;
+}
+@keyframes float{
+    from{bottom:-100px}
+    to{bottom:110%}
+}
+
+/* VIDEO + GAME */
+#videoStage{position:absolute;inset:0}
+#videoStage video{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+#game{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    background:rgba(0,0,0,.45);
+}
+.board{
+    display:grid;
+    grid-template-columns:repeat(3,90px);
+    gap:10px;
+    margin-top:10px;
+}
+.cell{
+    width:90px;
+    height:90px;
+    background:rgba(255,255,255,.2);
+    font-size:50px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:12px;
+    cursor:pointer;
+}
+.cell:hover{background:rgba(255,255,255,.3)}
+</style>
+</head>
+
+<body>
+
+<!-- PHASE 1 -->
+<div id="phase1" class="center">
+    <h3>What’s your name?</h3>
+    <input id="nameInput" placeholder="Type here">
+    <button onclick="checkName()">Continue</button>
+</div>
+
+<!-- PHASE 2 -->
+<div id="counter" class="hidden">🎈 0 / 15</div>
+<div id="msg" class="hidden">🎈 Pop 15 balloons to go to next phase 🎈</div>
+<div id="balloonArea" class="hidden"></div>
+
+<!-- PHASE 3 -->
+<div id="phase3" class="center hidden">
+    <h3>🏆 New Achievement Unlocked</h3>
+    <p>Some crowns are earned quietly 👑</p>
+    <button onclick="goNext()">Continue</button>
+</div>
+
+<!-- VIDEO + GAME -->
+<div id="videoStage" class="hidden">
+    <video id="bgVideo" muted loop playsinline>
+        <source src="bgvideo.mp4" type="video/mp4">
+    </video>
+
+    <div id="game">
+        <h2>❌ Tic Tac Toe ⭕</h2>
+        <p id="turnText">Your turn (X)</p>
+        <div class="board" id="board"></div>
+        <p id="resultText"></p>
+    </div>
+</div>
+
+<!-- FINAL ACHIEVEMENT -->
+<div id="finalAchievement" class="center hidden">
+    <h3>🏆 Final Achievements</h3>
+    <p>Phase-1 ✓</p>
+    <p>Easter Egg ✓</p>
+    <p>Phase-2 ✓</p>
+    <p>Pop-Up Round ✓</p>
+    <p>Phase-3 ✓</p>
+    <p>Tic Tac Toe ✓</p>
+    <br>
+    <p style="font-style:italic">
+        Some games are won by skill,<br>
+        but some hearts win just by being royal 👑<br>
+        You didn’t just clear the game —<br>
+        you owned it, Princess.
+    </p>
+</div>
+
+<script>
+let popped=0, interval;
+
+/* NAME */
+function checkName(){
+    if(nameInput.value.trim().toLowerCase()==="annie"){
+        phase1.classList.add("hidden");
+        counter.classList.remove("hidden");
+        msg.classList.remove("hidden");
+        balloonArea.classList.remove("hidden");
+        startBalloons();
+    }
+}
+
+/* BALLOONS */
+function randomColor(){
+    const c=[["#ff4d4d","#b30000"],["#4da6ff","#0047b3"],
+    ["#4dff88","#008f3f"],["#ffcc4d","#b38600"],
+    ["#d24dff","#6a0080"],["#ff7eb3","#b30059"]];
+    return c[Math.floor(Math.random()*c.length)];
+}
+function startBalloons(){
+    interval=setInterval(()=>{
+        if(popped>=15){
+            clearInterval(interval);
+            counter.classList.add("hidden");
+            msg.classList.add("hidden");
+            balloonArea.classList.add("hidden");
+            phase3.classList.remove("hidden");
+        }else createBalloon();
+    },900);
+}
+function createBalloon(){
+    const b=document.createElement("div");
+    const [l,d]=randomColor();
+    b.className="balloon";
+    b.style.background=`radial-gradient(circle at 30% 30%, #fff, ${l}, ${d})`;
+    b.style.left=Math.random()*(innerWidth-70)+"px";
+    b.onclick=()=>{popped++;counter.innerText=`🎈 ${popped} / 15`;b.remove();};
+    balloonArea.appendChild(b);
+    setTimeout(()=>b.remove(),7000);
+}
+
+/* CONTINUE */
+function goNext(){
+    phase3.classList.add("hidden");
+    videoStage.classList.remove("hidden");
+    bgVideo.play();
+    startTicTacToe();
+}
+
+/* TIC TAC TOE */
+let board=[],gameOver=false;
+const boardDiv=document.getElementById("board");
+const turnText=document.getElementById("turnText");
+const resultText=document.getElementById("resultText");
+
+function startTicTacToe(){
+    board=["","","","","","","","",""];
+    gameOver=false;
+    boardDiv.innerHTML="";
+    resultText.innerText="";
+    turnText.innerText="Your turn (X)";
+    board.forEach((_,i)=>{
+        const c=document.createElement("div");
+        c.className="cell";
+        c.onclick=()=>playerMove(i,c);
+        boardDiv.appendChild(c);
+    });
+}
+
+function playerMove(i,c){
+    if(board[i]||gameOver)return;
+    board[i]="X";c.innerText="X";
+    if(checkWin("X")){winOverlay();return;}
+    setTimeout(computerMove,400);
+}
+
+function computerMove(){
+    let m=bestMove();
+    board[m]="O";
+    boardDiv.children[m].innerText="O";
+    if(checkWin("O")){
+        resultText.innerText="💀 You lost… restarting";
+        gameOver=true;
+        setTimeout(startTicTacToe,1200);
+    }
+}
+
+function bestMove(){
+    for(let i=0;i<9;i++){
+        if(board[i]===""){board[i]="O";if(checkWin("O")){board[i]="";return i;}board[i]="";}
+    }
+    for(let i=0;i<9;i++){
+        if(board[i]===""){board[i]="X";if(checkWin("X")){board[i]="";return i;}board[i]="";}
+    }
+    if(board[4]==="")return 4;
+    const c=[0,2,6,8].filter(i=>board[i]==="");
+    return c.length?c[Math.floor(Math.random()*c.length)]:board.findIndex(v=>v==="");
+}
+function checkWin(p){
+    return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
+    .some(a=>a.every(i=>board[i]===p));
+}
+
+function winOverlay(){
+    gameOver=true;
+    game.style.display="none";
+    finalAchievement.classList.remove("hidden");
+}
+</script>
+
+</body>
+</html>
